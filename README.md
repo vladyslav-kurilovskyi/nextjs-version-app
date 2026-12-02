@@ -37,19 +37,30 @@ docker run --rm -p 3000:3000 \
 
 The image runs as the non-root `node` user and listens on port 3000.
 
-## Release
+## Release flow
 
-Pushing a tag `vX.Y.Z` builds and publishes `ghcr.io/vladyslav-kurilovskyi/nextjs-version-app:X.Y.Z` and
-`:latest`.
+Every push to `main` releases, except a push that changes only `README.md`. The `release`
+workflow:
 
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
+1. Bumps the patch version in `package.json` and commits it as `github-actions[bot]`
+   (`chore(release): vX.Y.Z [skip ci]`).
+2. Builds and pushes `ghcr.io/vladyslav-kurilovskyi/nextjs-version-app:X.Y.Z` and `:latest`.
+3. Tags the commit `vX.Y.Z`.
+4. Sends an `app-released` event with the new version to
+   [helm-charts](https://github.com/vladyslav-kurilovskyi/helm-charts), which releases a chart for
+   it and notifies [infra](https://github.com/vladyslav-kurilovskyi/infra), where Argo CD deploys it
+   to namespace `dev`.
+
+Do not edit the version by hand. If a run fails before tagging, rerunning it releases the same
+version instead of bumping again.
+
+The event in step 4 needs the repository secret `GITOPS_TOKEN`: a fine-grained token with
+`Contents: Read and write` on `helm-charts` and `infra`. Everything else uses the built-in
+`GITHUB_TOKEN`.
 
 ## Related repos
 
 - [helm-charts](https://github.com/vladyslav-kurilovskyi/helm-charts): the Helm chart that runs this image
   and sets the chart variables.
-- [infra](https://github.com/vladyslav-kurilovskyi/infra): Terraform that deploys the chart to namespace
-  `dev` on a local k3s cluster.
+- [infra](https://github.com/vladyslav-kurilovskyi/infra): Terraform that bootstraps Argo CD on a local
+  k3s cluster, and the manifest that pins the chart version running in namespace `dev`.
