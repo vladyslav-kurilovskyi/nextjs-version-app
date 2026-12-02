@@ -13,7 +13,7 @@ export default function Home() {
 
   return (
     <main className={styles.main}>
-      <h1>Version Dashboard</h1>
+      <h1>Version</h1>
       <table className={styles.table}>
         <thead>
           <tr>
